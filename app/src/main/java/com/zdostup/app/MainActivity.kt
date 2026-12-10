@@ -282,6 +282,7 @@ class MainActivity : AppCompatActivity() {
         v.findViewById<TextView>(R.id.prof_plan).text = "Тариф: " + meta.optString("plan", "—")
         v.findViewById<TextView>(R.id.m_support).setOnClickListener { openUri(ConfigStore.botUrl) }
         v.findViewById<TextView>(R.id.m_channel).setOnClickListener { openUri(ConfigStore.channelUrl) }
+        v.findViewById<TextView>(R.id.m_mira).setOnClickListener { openUri(ConfigStore.miraLink) }
         v.findViewById<TextView>(R.id.m_link).setOnClickListener {
             openUri(ConfigStore.apiBase + "/sub/" + meta.optString("uuid", ""))
         }
