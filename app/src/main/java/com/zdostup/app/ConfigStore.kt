@@ -22,6 +22,9 @@ object ConfigStore {
     const val botUrl = "https://t.me/zashishchenny_dostup_bot"
     const val channelUrl = "https://t.me/zashishchenny_dostup_official"
 
+    /** Партнёрка: ИИ-ассистент Mira. Бонус VPN за переход по ссылке. */
+    const val miraLink = "https://t.me/mira?start=ref_5170284114"
+
     fun saveDevice(ctx: Context, token: String) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DEV, token).apply()
     }
