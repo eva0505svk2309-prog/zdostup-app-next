@@ -85,9 +85,12 @@ class MainActivity : AppCompatActivity() {
         val ping = v.findViewById<TextView>(R.id.route_ping)
         val until = v.findViewById<TextView>(R.id.sub_until)
 
-        route.text = meta.optString("server", "—").ifEmpty { "—" }
+        val selected = ConfigStore.selectedRoute(this)
+        route.text = selected ?: meta.optString("server", "—").ifEmpty { "—" }
         val ms = meta.optInt("ping", 0)
         ping.text = if (ms > 0) ms.toString() + " мс" else "—"
+        // Тап по карточке маршрута открывает ручной выбор сервера.
+        v.findViewById<View>(R.id.route_card)?.setOnClickListener { showServerPicker() }
         val days = meta.optInt("days", 0)
         until.text = if (days > 0) "ещё " + days + " дн." else "—"
 
@@ -292,6 +295,59 @@ class MainActivity : AppCompatActivity() {
         v.findViewById<TextView>(R.id.m_update).setOnClickListener { checkUpdateManually() }
     }
 
+
+    // ---------------- ручной выбор сервера ----------------
+
+    /**
+     * Диалог выбора сервера: список маршрутов с задержкой. «Автоматически» —
+     * сервер сам выбирает лучший, конкретный маршрут закрепляется до упора.
+     */
+    private fun showServerPicker() {
+        val routes = ConfigStore.routesInfo(this)
+        if (routes.isEmpty()) {
+            toast("Список серверов недоступен, подключитесь и попробуйте снова")
+            return
+        }
+        val current = ConfigStore.selectedRoute(this)
+        // Индекс 0 — автоматический выбор, дальше конкретные серверы.
+        val labels = ArrayList<String>()
+        labels.add(if (current == null) "✓ Автоматически — сервер выберет лучший"
+                   else "Автоматически — сервер выберет лучший")
+        for (r in routes) {
+            val name = r.optString("name", "—")
+            val typeRu = when (r.optString("type", "")) {
+                "reality" -> "VLESS"; "xhttp" -> "XHTTP"; "mtproto" -> "MTProto"; else -> ""
+            }
+            val msv = r.optInt("ms", 0)
+            val mark = if (msv > 0) "$msv мс" else "нет замера"
+            val flag = if (name == current) "✓ " else ""
+            val typePart = if (typeRu.isNotEmpty()) " · $typeRu" else ""
+            labels.add(flag + name + typePart + " · " + mark)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Выбор сервера")
+            .setSingleChoiceItems(labels.toTypedArray(), -1) { dialog, which ->
+                dialog.dismiss()
+                val picked = if (which == 0) null else routes[which - 1].optString("name")
+                ConfigStore.setSelectedRoute(this, picked)
+                val st = VpnServiceHolder.state()
+                if (st is VpnServiceHolder.State.Connected || st is VpnServiceHolder.State.Connecting) {
+                    ContextCompat.startForegroundService(this,
+                        Intent(this, VpnService::class.java).setAction(VpnService.ACTION_STOP))
+                }
+                toast(if (picked == null) "Сервер выберет маршрут сам" else "Выбран сервер: $picked")
+                handler.postDelayed({
+                    io.submit {
+                        val err = ConfigStore.fetchAndSave(this)
+                        runOnUiThread {
+                            if (err != null) toast(err) else startVpn(ConfigStore.routes(this))
+                        }
+                    }
+                }, 600)
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
 
     // ---------------- обновление клиента ----------------
 
