@@ -41,15 +41,15 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/keystore.p12
           BT=$ANDROID_HOME/build-tools/34.0.0
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
-          $BT/apksigner sign --ks app/keystore.p12 --ks-type PKCS12 --ks-pass pass:$KEYSTORE_PASSWORD --key-pass pass:$KEYSTORE_PASSWORD --ks-key-alias $KEY_ALIAS --out zashishchenny-dostup-1.0.15.apk app-release-aligned.apk
-          $BT/apksigner verify --print-certs zashishchenny-dostup-1.0.15.apk
+          $BT/apksigner sign --ks app/keystore.p12 --ks-type PKCS12 --ks-pass pass:$KEYSTORE_PASSWORD --key-pass pass:$KEYSTORE_PASSWORD --ks-key-alias $KEY_ALIAS --out zashishchenny-dostup-1.0.16.apk app-release-aligned.apk
+          $BT/apksigner verify --print-certs zashishchenny-dostup-1.0.16.apk
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.15 zashishchenny-dostup-1.0.15.apk --repo "${{ github.repository }}" --clobber || \
-          gh release create v1.0.15 zashishchenny-dostup-1.0.15.apk --repo "${{ github.repository }}" --title "1.0.15 — обновление клиента из приложения" --notes "Появилась кнопка «Обновить клиент» в профиле: приложение само проверяет версию, скачивает APK и ставит его. Плюс уведомление о выходе новой версии."
+          gh release upload v1.0.16 zashishchenny-dostup-1.0.16.apk --repo "${{ github.repository }}" --clobber || \
+          gh release create v1.0.16 zashishchenny-dostup-1.0.16.apk --repo "${{ github.repository }}" --title "1.0.16 — авто-реконнект и выбор сервера" --notes "Появились автопереподключение при обрыве связи (клиент сам переключается на резервный сервер) и ручной выбор сервера: тап по карточке «Текущий маршрут» на главном экране."
       - name: Summary
         run: |
-          echo "### Клиент 1.0.15 собран" >> $GITHUB_STEP_SUMMARY
-          echo "Кнопка «Обновить клиент» в профиле + уведомление о новой версии." >> $GITHUB_STEP_SUMMARY
+          echo "### Клиент 1.0.16 собран" >> $GITHUB_STEP_SUMMARY
+          echo "Авто-реконнект с ротацией маршрутов + ручной выбор сервера." >> $GITHUB_STEP_SUMMARY
