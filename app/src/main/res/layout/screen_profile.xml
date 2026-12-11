@@ -94,6 +94,13 @@
         android:text="Пользовательское соглашение"/>
 
     <TextView
+        android:id="@+id/m_update"
+        style="@style/MenuRow"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="Обновить клиент"/>
+
+    <TextView
         android:id="@+id/m_logs"
         style="@style/MenuRow"
         android:layout_width="match_parent"

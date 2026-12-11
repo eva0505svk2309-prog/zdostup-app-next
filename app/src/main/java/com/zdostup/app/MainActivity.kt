@@ -1,5 +1,6 @@
 package com.zdostup.app
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -288,6 +289,100 @@ class MainActivity : AppCompatActivity() {
         }
         v.findViewById<TextView>(R.id.m_agreement).setOnClickListener { openUri(ConfigStore.apiBase + "/terms") }
         v.findViewById<TextView>(R.id.m_logs).setOnClickListener { showDiagnostics() }
+        v.findViewById<TextView>(R.id.m_update).setOnClickListener { checkUpdateManually() }
+    }
+
+
+    // ---------------- обновление клиента ----------------
+
+    /** Ручная проверка обновлений: кнопка «Обновить клиент» в профиле. */
+    private fun requestNotificationPermission() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
+        } catch (e: Exception) { }
+    }
+
+    private fun checkUpdateManually() {
+        toast("Проверяем обновления…")
+        io.execute {
+            val rel = AppUpdater.check(this)
+            runOnUiThread {
+                if (rel == null) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Проверка не удалась")
+                        .setMessage("Не удалось связаться с сервером обновлений. Проверьте интернет и попробуйте ещё раз.")
+                        .setPositiveButton("Закрыть", null).show()
+                    return@runOnUiThread
+                }
+                if (!AppUpdater.isUpdateAvailable(this, rel)) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Обновлений нет")
+                        .setMessage("У вас установлена последняя версия (${AppUpdater.currentVersionName(this)}).")
+                        .setPositiveButton("ОК", null).show()
+                    return@runOnUiThread
+                }
+                showUpdateDialog(rel)
+            }
+        }
+    }
+
+    /** Диалог обновления: скачивание APK с прогрессом и установка. */
+    private fun showUpdateDialog(rel: AppUpdater.Release) {
+        val msg = StringBuilder()
+        msg.append("Доступна версия ").append(rel.versionName).append(".")
+        if (rel.notes.isNotBlank()) msg.append("\n\n").append(rel.notes)
+        msg.append("\n\nОбновление занимает несколько секунд.")
+        AlertDialog.Builder(this)
+            .setTitle("Вышла новая версия")
+            .setMessage(msg.toString())
+            .setPositiveButton("Обновить") { _, _ -> downloadAndInstall(rel) }
+            .setNegativeButton("Позже", null)
+            .show()
+    }
+
+    /** Скачивает APK в фоне и открывает системный установщик. */
+    private fun downloadAndInstall(rel: AppUpdater.Release) {
+        val dlg = AlertDialog.Builder(this)
+            .setTitle("Скачиваем обновление")
+            .setMessage("0%")
+            .setCancelable(false)
+            .create()
+        dlg.show()
+        io.execute {
+            val file = AppUpdater.download(this, rel.url) { pct ->
+                runOnUiThread { dlg.setMessage("$pct%") }
+            }
+            runOnUiThread {
+                if (file == null) {
+                    dlg.dismiss()
+                    AlertDialog.Builder(this)
+                        .setTitle("Не удалось скачать")
+                        .setMessage(AppUpdater.lastError.ifBlank { "Ошибка загрузки" })
+                        .setPositiveButton("Закрыть", null).show()
+                    return@runOnUiThread
+                }
+                dlg.dismiss()
+                if (!AppUpdater.install(this, file)) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Не удалось открыть установщик")
+                        .setMessage(AppUpdater.lastError.ifBlank { "Проверьте разрешения на установку из этого приложения" })
+                        .setPositiveButton("Закрыть", null).show()
+                }
+            }
+        }
+    }
+
+    /** Фоновая проверка при запуске: уведомляем, если вышла новая версия. */
+    private fun checkUpdateInBackground() {
+        io.execute {
+            val rel = AppUpdater.check(this)
+            if (rel != null && AppUpdater.isUpdateAvailable(this, rel)) {
+                AppUpdater.notifyUpdate(this, rel.versionName)
+            }
+        }
     }
 
     private fun showDiagnostics() {

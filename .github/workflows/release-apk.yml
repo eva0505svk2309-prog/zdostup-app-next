@@ -32,18 +32,22 @@ jobs:
       - name: Build and sign
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           /opt/gradle-8.7/bin/gradle assembleRelease --no-daemon
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/keystore.jks
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/keystore.p12
           BT=$ANDROID_HOME/build-tools/34.0.0
           $BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
-          $BT/apksigner sign --ks app/keystore.jks --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} --key-pass pass:${{ secrets.KEYSTORE_PASSWORD }} --ks-key-alias ${{ secrets.KEY_ALIAS }} --out zashishchenny-dostup-next-1.0.14.apk app-release-aligned.apk
-          $BT/apksigner verify --print-certs zashishchenny-dostup-next-1.0.14.apk
+          $BT/apksigner sign --ks app/keystore.p12 --ks-type PKCS12 --ks-pass pass:$KEYSTORE_PASSWORD --key-pass pass:$KEYSTORE_PASSWORD --ks-key-alias $KEY_ALIAS --out zashishchenny-dostup-1.0.15.apk app-release-aligned.apk
+          $BT/apksigner verify --print-certs zashishchenny-dostup-1.0.15.apk
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.14-next zashishchenny-dostup-next-1.0.14.apk --repo "${{ github.repository }}" --clobber || \
-          gh release create v1.0.14-next zashishchenny-dostup-next-1.0.14.apk --repo "${{ github.repository }}" \
-            --title "Защищённый доступ Next 1.0.14" \
-            --notes "Сборка 1.0.14: добавлена строка «Mira — ИИ-ассистент (бонус за переход)» в профиле. Ставится рядом с основным клиентом, основной не затрагивается." \
+          gh release upload v1.0.15 zashishchenny-dostup-1.0.15.apk --repo "${{ github.repository }}" --clobber || \
+          gh release create v1.0.15 zashishchenny-dostup-1.0.15.apk --repo "${{ github.repository }}" --title "1.0.15 — обновление клиента из приложения" --notes "Появилась кнопка «Обновить клиент» в профиле: приложение само проверяет версию, скачивает APK и ставит его. Плюс уведомление о выходе новой версии."
+      - name: Summary
+        run: |
+          echo "### Клиент 1.0.15 собран" >> $GITHUB_STEP_SUMMARY
+          echo "Кнопка «Обновить клиент» в профиле + уведомление о новой версии." >> $GITHUB_STEP_SUMMARY
