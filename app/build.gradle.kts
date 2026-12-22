@@ -9,8 +9,8 @@ android {
     applicationId = "com.zdostup.app.next"
     minSdk = 24
     targetSdk = 34
-    versionCode = 16
-    versionName = "1.0.16"
+    versionCode = 24
+    versionName = "1.0.24"
   }
   buildTypes {
     release { isMinifyEnabled = false }
